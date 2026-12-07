@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Home water quality dashboard</title>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            if (sessionStorage.getItem('isLoggedIn') !== 'true') {
+                window.location.replace('login.html');
+            }
+        });
+    </script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        @media (min-width: 992px) {
+            .sidebar-sticky {
+                position: sticky;
+                top: 60px;
+                height: calc(100vh - 60px);
+                overflow-y: auto;
+                z-index: 1010;
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-light">
+    <!-- Navbar -->
+    <div class="container-fluid bg-primary shadow sticky-top">
+        <nav class="navbar nav-underline navbar-expand-lg navbar-dark">
+            <div class="container-fluid">
+                <button class="navbar-toggler me-2" type="button" data-bs-toggle="offcanvas"
+                    data-bs-target="#sidebarMenu" aria-controls="sidebarMenu" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+
+                <a class="navbar-brand me-auto d-flex align-items-center gap-2" href="#">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="2.5em" height="2.5em" viewBox="0 0 80 80">
+                        <path d="M0 0h80v80H0z" fill="none" />
+                        <g fill="currentColor" fill-rule="evenodd" clip-rule="evenodd">
+                            <path
+                                d="M20 36.561V60a2 2 0 0 0 2 2h36a2 2 0 0 0 2-2V36.56l-20-16zm22.436-2.547l-.951-2.105c-.578-1.277-2.392-1.277-2.97 0l-.952 2.105a37 37 0 0 1-2.538 4.677l-2.709 4.228a8.254 8.254 0 0 0 3.767 12.069l.366.153a9.2 9.2 0 0 0 7.102 0l.366-.153a8.254 8.254 0 0 0 3.767-12.069l-2.71-4.228a37 37 0 0 1-2.538-4.677" />
+                            <path
+                                d="M38.126 15.657a3 3 0 0 1 3.748 0l27.5 22a3 3 0 0 1-3.748 4.686L40 21.842l-25.626 20.5a3 3 0 0 1-3.748-4.685z" />
+                            <path d="M55 30V19h-6v6.2z" />
+                            <path
+                                d="M47 19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v11a2 2 0 0 1-3.25 1.562l-6-4.8A2 2 0 0 1 47 25.2zm4 2v3.239l2 1.6V21z" />
+                        </g>
+                    </svg>
+                    <span>Monitoring Air Rumah</span>
+                </a>
+
+                <ul class="navbar-nav ms-auto flex-row align-items-center gap-3">
+                    <li class="nav-item">
+                        <button class="btn btn-primary position-relative" type="button" data-bs-toggle="offcanvas"
+                            data-bs-target="#offcanvasRight" aria-controls="offcanvasRight">
+                            <i class="bi bi-bell-fill"></i>
+                            <span
+                                class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                                2
+                            </span>
+                        </button>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link text-light dropdown-toggle d-flex align-items-center gap-2" href="#"
+                            role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="bi bi-person-circle fs-4"></i>
+                            <span>Akun</span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end shadow position-absolute">
+                            <li>
+                                <a class="dropdown-item text-danger" href="#" onclick="logout(event)">
+                                    <i class="bi bi-box-arrow-right me-2"></i>Keluar
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </nav>
+    </div>
+
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <div class="col-lg-2 p-0 bg-white border-end sidebar-sticky">
+                <div class="offcanvas-lg offcanvas-start h-100" tabindex="-1" id="sidebarMenu"
+                    aria-labelledby="sidebarMenuLabel">
+                    <div class="offcanvas-header border-bottom">
+                        <h5 class="offcanvas-title" id="sidebarMenuLabel">Menu Navigasi</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="offcanvas"
+                            data-bs-target="#sidebarMenu" aria-label="Close"></button>
+                    </div>
+                    <div class="offcanvas-body d-flex flex-column p-3">
+                        <small class="text-uppercase text-muted fw-bold mb-2 px-2">Monitoring Air</small>
+                        <!-- Diisi otomatis dari data Admin -->
+                        <ul class="nav flex-column sidebar-nav gap-1" id="daftarMenuLokasi"></ul>
+
+                        <hr>
+                        <small class="text-uppercase text-muted fw-bold mb-2 px-2">Informasi</small>
+                        <ul class="nav flex-column gap-1">
+                            <li class="nav-item">
+                                <a href="#" id="menuLaporan" class="nav-link d-flex align-items-center gap-2"
+                                    onclick="bukaHalaman(event, 'laporan')">
+                                    <i class="bi bi-file-earmark-bar-graph"></i>
+                                    <span>Laporan Data</span>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="#" id="menuNotifikasi"
+                                    class="nav-link d-flex align-items-center justify-content-between"
+                                    onclick="bukaHalaman(event, 'notifikasi')">
+                                    <span class="d-flex align-items-center gap-2">
+                                        <i class="bi bi-bell"></i>
+                                        <span>Notifikasi</span>
+                                    </span>
+                                    <span class="badge bg-danger rounded-pill">2</span>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Konten Utama -->
+            <main class="col-lg-10 p-4">
+
+                <!-- 1. HALAMAN MONITORING GRAFIK -->
+                <div id="halamanMonitoring">
+                    <h4 class="mb-1 fw-bold">Dashboard Utama</h4>
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <h6 class="mb-0 fw-bold text-secondary" id="namaTempat">Kolam Koi</h6>
+                        <span class="badge bg-secondary-subtle text-secondary" id="infoSensor">SNS-01 • Online</span>
+                    </div>
+
+                    <div class="card shadow-sm border-0">
+                        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                            <h6 class="mb-0 fw-bold text-primary">
+                                <i class="bi bi-graph-up me-2"></i>Tren Kualitas Air (TDS)
+                            </h6>
+                            <span class="badge bg-primary-subtle text-primary">Hari Ini</span>
+                        </div>
+                        <div class="card-body">
+                            <div style="position: relative; height: 320px; width: 100%;">
+                                <canvas id="waterTDSChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="card shadow-sm border-0">
+                        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                            <h6 class="mb-0 fw-bold text-primary">
+                                <i class="bi bi-graph-up me-2"></i>Tren Suhu Air (°C)
+                            </h6>
+                            <span class="badge bg-primary-subtle text-primary">Hari Ini</span>
+                        </div>
+                        <div class="card-body">
+                            <div style="position: relative; height: 320px; width: 100%;">
+                                <canvas id="waterTemperature"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="card shadow-sm border-0">
+                        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                            <h6 class="mb-0 fw-bold text-primary">
+                                <i class="bi bi-graph-up me-2"></i>Tren Kekeruhan (NTU)
+                            </h6>
+                            <span class="badge bg-primary-subtle text-primary">Hari Ini</span>
+                        </div>
+                        <div class="card-body">
+                            <div style="position: relative; height: 320px; width: 100%;">
+                                <canvas id="waterTurbidity"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. HALAMAN LAPORAN DATA (TABEL STATIS) -->
+                <div id="halamanLaporan" class="d-none">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                        <div>
+                            <h4 class="mb-1 fw-bold">Laporan Data Kualitas Air</h4>
+                            <p class="text-muted mb-0 small">Rekapitulasi hasil pengukuran sensor seluruh lokasi</p>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-outline-success fw-semibold">
+                                <i class="bi bi-file-earmark-spreadsheet me-1"></i> Export CSV
+                            </button>
+                            <button type="button" class="btn btn-primary fw-semibold">
+                                <i class="bi bi-printer me-1"></i> Cetak Laporan
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Filter Tampilan -->
+                    <div class="card shadow-sm border-0 mb-3">
+                        <div class="card-body">
+                            <div class="row g-3 align-items-end">
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-semibold">Filter Titik Lokasi</label>
+                                    <select class="form-select">
+                                        <option selected>Semua Lokasi</option>
+                                        <option>SNS-01 - Kolam Koi</option>
+                                        <option>SNS-02 - Kolam Predator</option>
+                                        <option>SNS-03 - Aquarium</option>
+                                        <option>SNS-04 - Air Tanah</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-semibold">Tanggal Laporan</label>
+                                    <input type="date" class="form-control" value="2026-11-24">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-semibold">Status Kualitas</label>
+                                    <select class="form-select">
+                                        <option selected>Semua Status</option>
+                                        <option>Normal</option>
+                                        <option>Perlu Perhatian</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tabel Rekap Data Statis -->
+                    <div class="card shadow-sm border-0">
+                        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                            <h6 class="mb-0 fw-bold text-primary">
+                                <i class="bi bi-table me-2"></i>Data Pembacaan Terbaru
+                            </h6>
+                            <span class="badge bg-primary-subtle text-primary">Update Hari Ini (18:00)</span>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th class="ps-3">Kode Sensor</th>
+                                            <th>Nama Lokasi</th>
+                                            <th>TDS (ppm)</th>
+                                            <th>Suhu (°C)</th>
+                                            <th>Kekeruhan (NTU)</th>
+                                            <th>Status Koneksi</th>
+                                            <th>Kondisi Air</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td class="ps-3 fw-semibold">SNS-01</td>
+                                            <td>Kolam Koi</td>
+                                            <td>149 ppm</td>
+                                            <td>22 °C</td>
+                                            <td>0 NTU</td>
+                                            <td><span class="badge bg-secondary-subtle text-secondary">Online</span></td>
+                                            <td><span class="badge bg-success-subtle text-success">Normal</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="ps-3 fw-semibold">SNS-02</td>
+                                            <td>Kolam Predator</td>
+                                            <td>145 ppm</td>
+                                            <td>21 °C</td>
+                                            <td>0 NTU</td>
+                                            <td><span class="badge bg-secondary-subtle text-secondary">Online</span></td>
+                                            <td><span class="badge bg-success-subtle text-success">Normal</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="ps-3 fw-semibold">SNS-03</td>
+                                            <td>Aquarium</td>
+                                            <td>110 ppm</td>
+                                            <td>24 °C</td>
+                                            <td>1 NTU</td>
+                                            <td><span class="badge bg-secondary-subtle text-secondary">Online</span></td>
+                                            <td><span class="badge bg-success-subtle text-success">Normal</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="ps-3 fw-semibold">SNS-04</td>
+                                            <td>Air Tanah</td>
+                                            <td>321 ppm</td>
+                                            <td>26 °C</td>
+                                            <td>0 NTU</td>
+                                            <td><span class="badge bg-secondary-subtle text-secondary">Online</span></td>
+                                            <td><span class="badge bg-warning-subtle text-warning-emphasis">Perlu Perhatian</span></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. HALAMAN NOTIFIKASI (TABEL STATIS) -->
+                <div id="halamanNotifikasi" class="d-none">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                        <div>
+                            <h4 class="mb-1 fw-bold">Notifikasi & Peringatan</h4>
+                            <p class="text-muted mb-0 small">Pantau peringatan kualitas air dan standar batas aman</p>
+                        </div>
+                    </div>
+
+                    <!-- Informasi Batas Aman -->
+                    <div class="card shadow-sm border-0 mb-4">
+                        <div class="card-header bg-white py-3">
+                            <h6 class="mb-0 fw-bold text-primary">
+                                <i class="bi bi-info-circle me-2"></i>Standar Ambang Batas Kualitas Air
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="row g-3 text-center">
+                                <div class="col-md-4">
+                                    <div class="p-3 rounded-3 bg-light border">
+                                        <div class="small text-muted fw-semibold">Batas Maksimal TDS</div>
+                                        <div class="fs-5 fw-bold text-success mt-1">300 ppm</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="p-3 rounded-3 bg-light border">
+                                        <div class="small text-muted fw-semibold">Batas Maksimal Suhu</div>
+                                        <div class="fs-5 fw-bold text-primary mt-1">28 °C</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="p-3 rounded-3 bg-light border">
+                                        <div class="small text-muted fw-semibold">Batas Maksimal Kekeruhan</div>
+                                        <div class="fs-5 fw-bold text-warning-emphasis mt-1">15 NTU</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tabel Log Notifikasi Statis -->
+                    <div class="card shadow-sm border-0">
+                        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                            <h6 class="mb-0 fw-bold text-primary">
+                                <i class="bi bi-bell-fill me-2"></i>Riwayat Peringatan Kualitas Air
+                            </h6>
+                            <button type="button" class="btn btn-sm btn-outline-secondary">
+                                Tandai Semua Dibaca
+                            </button>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th class="ps-3">Waktu</th>
+                                            <th>Lokasi</th>
+                                            <th>Pesan Peringatan</th>
+                                            <th>Tingkat</th>
+                                            <th class="text-end pe-3">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td class="ps-3 small text-muted">Hari ini, 14:12</td>
+                                            <td class="fw-semibold">Kolam Koi</td>
+                                            <td>Kekeruhan melebihi ambang batas (18 NTU)</td>
+                                            <td><span class="badge bg-warning-subtle text-warning-emphasis border border-warning">Peringatan</span></td>
+                                            <td class="text-end pe-3">
+                                                <button type="button" class="btn btn-sm btn-outline-secondary">Tandai Dibaca</button>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td class="ps-3 small text-muted">Hari ini, 12:05</td>
+                                            <td class="fw-semibold">Kolam Koi</td>
+                                            <td>Suhu air mencapai batas tinggi (29 °C)</td>
+                                            <td><span class="badge bg-danger-subtle text-danger-emphasis border border-danger">Kritis</span></td>
+                                            <td class="text-end pe-3">
+                                                <button type="button" class="btn btn-sm btn-outline-secondary">Tandai Dibaca</button>
+                                            </td>
+                                        </tr>
+                                        <tr class="table-light text-muted">
+                                            <td class="ps-3 small">Kemarin, 16:30</td>
+                                            <td class="fw-semibold">Air Tanah</td>
+                                            <td>Kadar TDS terdeteksi cukup tinggi (330 ppm)</td>
+                                            <td><span class="badge bg-info-subtle text-info-emphasis border border-info">Info</span></td>
+                                            <td class="text-end pe-3">
+                                                <button type="button" class="btn btn-sm btn-outline-secondary" disabled>Dibaca</button>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- Offcanvas Notifikasi -->
+    <div class="offcanvas offcanvas-end" tabindex="-1" id="offcanvasRight" aria-labelledby="offcanvasRightLabel">
+        <div class="offcanvas-header border-bottom">
+            <h5 class="offcanvas-title" id="offcanvasRightLabel">Notifikasi</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        </div>
+        <div class="offcanvas-body d-flex flex-column gap-2">
+            <div class="card bg-warning-subtle border-warning">
+                <div class="card-body">
+                    <h6 class="card-title fw-bold text-black mb-1">Kekeruhan Melebihi Ambang batas</h6>
+                    <p class="card-text small text-muted mb-0">Kolam Koi | 12 menit yang lalu</p>
+                </div>
+            </div>
+            <div class="card bg-danger-subtle border-danger">
+                <div class="card-body">
+                    <h6 class="card-title fw-bold text-black mb-1">Suhu Melebihi Ambang batas</h6>
+                    <p class="card-text small text-muted mb-0">Kolam Koi | 12 menit yang lalu</p>
+                </div>
+            </div>
+            <button type="button" class="btn btn-outline-primary w-100 mt-2 fw-semibold" data-bs-dismiss="offcanvas"
+                onclick="bukaHalaman(null, 'notifikasi')">
+                Lihat Semua Notifikasi
+            </button>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+    <script>
+        function logout(event) {
+            if (event) event.preventDefault();
+            sessionStorage.removeItem('isLoggedIn');
+            sessionStorage.removeItem('username');
+            window.location.replace('login.html');
+        }
+
+        const dataDefault = {
+            namaTempat1: {
+                kode: 'SNS-01',
+                nama: 'Kolam Koi',
+                parameter: 'Multi-Parameter',
+                status: 'Online',
+                tds: [145, 150, 148, 160, 155, 152, 149],
+                suhu: [22, 24, 25, 27, 25, 24, 22],
+                kekeruhan: [0, 10, 10, 0, 10, 5, 0]
+            },
+            namaTempat2: {
+                kode: 'SNS-02',
+                nama: 'Kolam Predator',
+                parameter: 'Multi-Parameter',
+                status: 'Online',
+                tds: [140, 145, 148, 162, 150, 152, 145],
+                suhu: [20, 23, 25, 25, 25, 23, 21],
+                kekeruhan: [0, 10, 20, 10, 10, 10, 0]
+            },
+            namaTempat3: {
+                kode: 'SNS-03',
+                nama: 'Aquarium',
+                parameter: 'Multi-Parameter',
+                status: 'Online',
+                tds: [110, 112, 115, 114, 113, 112, 110],
+                suhu: [24, 24.5, 25, 25.5, 25, 24.5, 24],
+                kekeruhan: [0, 2, 3, 5, 3, 2, 1]
+            },
+            namaTempat4: {
+                kode: 'SNS-04',
+                nama: 'Air Tanah',
+                parameter: 'Multi-Parameter',
+                status: 'Online',
+                tds: [320, 325, 322, 330, 328, 325, 321],
+                suhu: [26, 26, 27, 27, 26.5, 26, 26],
+                kekeruhan: [0, 0, 2, 2, 1, 0, 0]
+            }
+        };
+
+        function ambilDataLokasi() {
+            const tersimpan = localStorage.getItem('dataLokasiAir');
+            if (!tersimpan) {
+                localStorage.setItem('dataLokasiAir', JSON.stringify(dataDefault));
+                return structuredClone(dataDefault);
+            }
+            const parsed = JSON.parse(tersimpan);
+            if (Object.keys(parsed).length === 0) {
+                localStorage.setItem('dataLokasiAir', JSON.stringify(dataDefault));
+                return structuredClone(dataDefault);
+            }
+            return parsed;
+        }
+
+        let dataKualitasAir = ambilDataLokasi();
+        let idAktif = Object.keys(dataKualitasAir)[0];
+
+        const jamLabel = ['06:00', '08:00', '10:00', '12:00', '14:00', '16:00', '18:00'];
+
+        const tdsChart = new Chart(document.getElementById('waterTDSChart').getContext('2d'), {
+            type: 'line',
+            data: {
+                labels: jamLabel,
+                datasets: [{
+                    label: 'TDS (ppm)',
+                    data: dataKualitasAir[idAktif].tds,
+                    borderColor: '#198754',
+                    backgroundColor: 'rgba(25, 135, 84, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                scales: { y: { beginAtZero: false, title: { display: true, text: 'TDS (ppm)' }, grid: { drawOnChartArea: false } } }
+            }
+        });
+
+        const tempChart = new Chart(document.getElementById('waterTemperature').getContext('2d'), {
+            type: 'line',
+            data: {
+                labels: jamLabel,
+                datasets: [{
+                    label: 'Temperature (°C)',
+                    data: dataKualitasAir[idAktif].suhu,
+                    borderColor: '#0d6efd',
+                    backgroundColor: 'rgba(13, 110, 253, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                scales: { y: { beginAtZero: false, title: { display: true, text: 'Temperature (°C)' }, grid: { drawOnChartArea: false } } }
+            }
+        });
+
+        const turbidityChart = new Chart(document.getElementById('waterTurbidity').getContext('2d'), {
+            type: 'line',
+            data: {
+                labels: jamLabel,
+                datasets: [{
+                    label: 'Turbidity (NTU)',
+                    data: dataKualitasAir[idAktif].kekeruhan,
+                    borderColor: '#fd7e14',
+                    backgroundColor: 'rgba(253, 126, 20, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                scales: { y: { beginAtZero: true, title: { display: true, text: 'Turbidity (NTU)' }, grid: { drawOnChartArea: false } } }
+            }
+        });
+
+        // Fitur Pindah Halaman (Monitoring / Laporan / Notifikasi)
+        function bukaHalaman(event, namaHalaman) {
+            if (event) event.preventDefault();
+
+            document.getElementById('halamanMonitoring').classList.toggle('d-none', namaHalaman !== 'monitoring');
+            document.getElementById('halamanLaporan').classList.toggle('d-none', namaHalaman !== 'laporan');
+            document.getElementById('halamanNotifikasi').classList.toggle('d-none', namaHalaman !== 'notifikasi');
+
+            document.getElementById('menuLaporan').classList.toggle('active', namaHalaman === 'laporan');
+            document.getElementById('menuNotifikasi').classList.toggle('active', namaHalaman === 'notifikasi');
+
+            if (namaHalaman !== 'monitoring') {
+                document.querySelectorAll('#daftarMenuLokasi .nav-link').forEach(link => link.classList.remove('active'));
+            }
+
+            const sidebarEl = document.getElementById('sidebarMenu');
+            const bsOffcanvas = bootstrap.Offcanvas.getInstance(sidebarEl);
+            if (bsOffcanvas) bsOffcanvas.hide();
+        }
+
+        function renderSidebar(idTerpilih = idAktif) {
+            const container = document.getElementById('daftarMenuLokasi');
+            container.innerHTML = '';
+
+            Object.keys(dataKualitasAir).forEach(id => {
+                const item = dataKualitasAir[id];
+                const isActive = id === idTerpilih ? 'active' : '';
+                container.innerHTML += `
+                    <li class="nav-item">
+                        <a class="nav-link ${isActive} d-flex align-items-center gap-2" href="#"
+                            onclick="ubahTempat(event, '${id}')">
+                            <i class="bi bi-droplet-half"></i>
+                            <span>${item.nama}</span>
+                        </a>
+                    </li>
+                `;
+            });
+        }
+
+        function ubahTempat(event, idTempat) {
+            if (event) event.preventDefault();
+
+            const dataTerpilih = dataKualitasAir[idTempat];
+            if (!dataTerpilih) return;
+
+            bukaHalaman(null, 'monitoring');
+
+            idAktif = idTempat;
+            document.getElementById('namaTempat').textContent = dataTerpilih.nama;
+            document.getElementById('infoSensor').textContent = `${dataTerpilih.kode || 'IoT'} • ${dataTerpilih.status || 'Online'}`;
+
+            renderSidebar(idTempat);
+
+            tdsChart.data.datasets[0].data = dataTerpilih.tds;
+            tdsChart.update();
+
+            tempChart.data.datasets[0].data = dataTerpilih.suhu;
+            tempChart.update();
+
+            turbidityChart.data.datasets[0].data = dataTerpilih.kekeruhan;
+            turbidityChart.update();
+        }
+
+        window.addEventListener('storage', function (e) {
+            if (e.key === 'dataLokasiAir') {
+                dataKualitasAir = ambilDataLokasi();
+                const idTujuan = dataKualitasAir[idAktif] ? idAktif : Object.keys(dataKualitasAir)[0];
+                ubahTempat(null, idTujuan);
+            }
+        });
+
+        ubahTempat(null, idAktif);
+    </script>
+</body>
+
+</html>
